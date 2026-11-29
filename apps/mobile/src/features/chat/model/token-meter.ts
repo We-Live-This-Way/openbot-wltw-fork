@@ -28,6 +28,12 @@ export interface TokenMeterView {
   level: TokenMeterLevel;
   compacting: boolean;
   estimated: boolean;
+  /**
+   * The agent is in a turn and the host has not sent a new reading since the turn began. Some
+   * providers (opencode over ACP, for one) report usage only when a turn ends, so during a long
+   * turn the figures are the floor from the last finished turn: they read with a "≥".
+   */
+  stale: boolean;
 }
 
 type MeterUsage = Partial<Pick<ContextUsageView, "usedTokens" | "windowTokens" | "estimated" | "compacting">>;
@@ -51,22 +57,53 @@ export function tokenMeterLevel(share: number | null): TokenMeterLevel {
   return "normal";
 }
 
-export function tokenMeterView(usage: MeterUsage | undefined): TokenMeterView {
+export function tokenMeterView(usage: MeterUsage | undefined, options: { stale?: boolean } = {}): TokenMeterView {
   const usedTokens = count(usage?.usedTokens);
   const rawWindow = count(usage?.windowTokens);
   const windowTokens = rawWindow !== null && rawWindow > 0 ? rawWindow : null;
   const share =
     usedTokens !== null && windowTokens !== null ? Math.min(1, Math.max(0, usedTokens / windowTokens)) : null;
   const estimated = usage?.estimated ?? false;
-  const percentText = share === null ? `${TOKEN_METER_DASH}%` : `${estimated ? "~" : ""}${Math.round(share * 100)}%`;
+  const stale = Boolean(options.stale) && usedTokens !== null;
+  const floor = stale ? "≥" : "";
+  const percentText =
+    share === null ? `${TOKEN_METER_DASH}%` : `${floor}${estimated ? "~" : ""}${Math.round(share * 100)}%`;
   return {
     usedTokens,
     windowTokens,
     share,
     percentText,
-    countText: `${formatTokenCount(usedTokens)}/${formatTokenCount(windowTokens)}`,
+    countText: `${floor}${formatTokenCount(usedTokens)}/${formatTokenCount(windowTokens)}`,
     level: tokenMeterLevel(share),
     compacting: usage?.compacting ?? false,
     estimated,
+    stale,
   };
+}
+
+export interface TokenMeterBaseline {
+  turn: string;
+  reading: string;
+}
+
+/** The figures that identify one host reading. */
+export function tokenMeterReading(usage: MeterUsage | undefined): string {
+  return usage ? `${usage.usedTokens ?? ""}/${usage.windowTokens ?? ""}` : "";
+}
+
+/**
+ * The reading remembered when the agent's current turn began (or when the chat opened mid-turn).
+ * `null` when the agent is idle.
+ */
+export function nextTokenMeterBaseline(
+  previous: TokenMeterBaseline | null,
+  busyTurn: string | null,
+  reading: string,
+): TokenMeterBaseline | null {
+  if (busyTurn === null) return null;
+  return previous?.turn === busyTurn ? previous : { turn: busyTurn, reading };
+}
+
+export function tokenMeterIsStale(baseline: TokenMeterBaseline | null, reading: string): boolean {
+  return baseline !== null && reading !== "" && baseline.reading === reading;
 }

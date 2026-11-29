@@ -33,8 +33,11 @@ function useMeterColors(meter: TokenMeterView) {
 }
 
 export function tokenMeterAccessibilityLabel(meter: TokenMeterView): string {
-  const used = meter.countText.replace("/", " of ");
-  return `Context ${meter.percentText.replace("—", "unknown ")} used, ${used} tokens`;
+  const used = meter.countText.replace("≥", "").replace("/", " of ");
+  const percent = meter.percentText.replace("≥", "").replace("—", "unknown ");
+  return meter.stale
+    ? `Context at least ${percent} used, at least ${used} tokens; updates when the turn ends`
+    : `Context ${percent} used, ${used} tokens`;
 }
 
 const FillBar = memo(function FillBar({ meter, style }: { meter: TokenMeterView; style?: object }) {
@@ -83,6 +86,7 @@ function MeterText({ meter, children, grow }: { meter: TokenMeterView; children:
         fontVariant: ["tabular-nums"],
         fontWeight: warn ? "600" : "500",
         flexShrink: grow ? 1 : 0,
+        opacity: meter.stale ? 0.7 : 1,
       }}
     >
       {children}

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatTokenCount, TOKEN_METER_DASH, tokenMeterLevel, tokenMeterView } from "./token-meter";
+import {
+  formatTokenCount,
+  nextTokenMeterBaseline,
+  TOKEN_METER_DASH,
+  tokenMeterIsStale,
+  tokenMeterLevel,
+  tokenMeterReading,
+  tokenMeterView,
+} from "./token-meter";
 
 describe("token meter", () => {
   it("formats counts in thousands", () => {
@@ -41,5 +49,23 @@ describe("token meter", () => {
   it("marks estimated figures and clamps overflow", () => {
     expect(tokenMeterView({ usedTokens: 100, windowTokens: 1000, estimated: true }).percentText).toBe("~10%");
     expect(tokenMeterView({ usedTokens: 2000, windowTokens: 1000 }).share).toBe(1);
+  });
+
+  it("marks a reading that has not moved since the turn began as a floor", () => {
+    const usage = { usedTokens: 14_567, windowTokens: 1_000_000 };
+    const reading = tokenMeterReading(usage);
+    const baseline = nextTokenMeterBaseline(null, "turn-1", reading);
+    expect(tokenMeterIsStale(baseline, reading)).toBe(true);
+    expect(tokenMeterView(usage, { stale: true })).toMatchObject({ percentText: "≥1%", countText: "≥15k/1000k" });
+    // A new reading during the same turn clears it.
+    const later = tokenMeterReading({ usedTokens: 57_000, windowTokens: 1_000_000 });
+    expect(nextTokenMeterBaseline(baseline, "turn-1", later)).toBe(baseline);
+    expect(tokenMeterIsStale(baseline, later)).toBe(false);
+    // Idle agents have no baseline; a new turn takes a new one.
+    expect(nextTokenMeterBaseline(baseline, null, later)).toBeNull();
+    expect(nextTokenMeterBaseline(baseline, "turn-2", later)).toEqual({ turn: "turn-2", reading: later });
+    // No reading at all is never "stale".
+    expect(tokenMeterIsStale(nextTokenMeterBaseline(null, "t", ""), "")).toBe(false);
+    expect(tokenMeterView(undefined, { stale: true }).stale).toBe(false);
   });
 });

@@ -1,13 +1,20 @@
 import type { AgentContextState } from "@openbot/contracts/ipc";
 import { router } from "expo-router";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import {
   type ContextUsageView,
   contextMeterLevel,
   contextUsageView,
   usedShare,
 } from "@/features/chat/model/context-usage";
-import { type TokenMeterView, tokenMeterView } from "@/features/chat/model/token-meter";
+import {
+  nextTokenMeterBaseline,
+  type TokenMeterBaseline,
+  type TokenMeterView,
+  tokenMeterIsStale,
+  tokenMeterReading,
+  tokenMeterView,
+} from "@/features/chat/model/token-meter";
 import { selectLiveState } from "@/features/workspace/components/use-live-workspace";
 import { useMobileWorkspaceSelector } from "@/features/workspace/context/mobile-workspace-context";
 import { showsOnline } from "@/features/workspace/model/server-status";
@@ -64,8 +71,31 @@ export function useComposerContextMeter(chat: ContextChat): ComposerContextMeter
   }, [usage, t, format, onPress]);
 }
 
+/**
+ * WLTW fork: the turn the chat's agent is working on, or null when it is idle.
+ * The main chat counts the agent's own activity; a task thread counts activity in that thread.
+ */
+function useBusyTurn(chat: ContextChat): string | null {
+  const { serverId, agentId } = chat;
+  const taskThreadId = chat.task ? chat.task.threadId : undefined;
+  const liveState = useMobileWorkspaceSelector(selectLiveState);
+  const select = useCallback((): string | null => {
+    const activity = liveState.get().activityByServer[serverId]?.[agentId];
+    if (!activity || activity.phase === "waiting") return null;
+    if (taskThreadId !== undefined && activity.threadId !== taskThreadId) return null;
+    return activity.turnId ?? "busy";
+  }, [liveState, serverId, agentId, taskThreadId]);
+  return useSyncExternalStore(liveState.subscribe, select);
+}
+
 /** WLTW fork: the always-visible token meter. Missing figures read as dashes, never hidden. */
 export function useTokenMeter(chat: ContextChat): TokenMeterView {
   const usage = useContextUsage(chat);
-  return useMemo(() => tokenMeterView(usage), [usage]);
+  const busyTurn = useBusyTurn(chat);
+  const reading = tokenMeterReading(usage);
+  const [baseline, setBaseline] = useState<TokenMeterBaseline | null>(null);
+  const current = nextTokenMeterBaseline(baseline, busyTurn, reading);
+  if (current !== baseline) setBaseline(current);
+  const stale = tokenMeterIsStale(current, reading);
+  return useMemo(() => tokenMeterView(usage, { stale }), [usage, stale]);
 }

@@ -19,6 +19,10 @@ Base: `android-v1.4.15` (commit `0ac8eccc3a11205d37323309dd2895b6a3e23ab6`), bra
     (long agent name) the strip shows instead.
   - Always visible. A figure the host has not sent shows as a dash (`—%`, `—/—`); nothing is
     estimated by the app.
+  - While the agent is mid-turn and the host has not sent a new reading since the turn began, the
+    figures read as a floor (`≥15k/1000k`, slightly dimmed). Some providers report usage only when a
+    turn ends: opencode's ACP bridge sends its single `usage_update` after each prompt finishes, so an
+    opencode agent's meter stays on the last finished turn's figure until the current turn ends.
   - **Data source:** the live context state the OpenBot desktop host pushes for each agent and each
     task thread (`contextStates` / `threadContextStates` in the `runtime-snapshot` event, team
     protocol capability `context-usage-v1`): `usedTokens` = tokens the conversation fills now,

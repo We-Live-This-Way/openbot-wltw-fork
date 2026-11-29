@@ -14,7 +14,7 @@ const GOOGLE_SERVICES_FILE = "./google-services.json";
 // fork's JavaScript with the official one.
 const WLTW_FORK = process.env.OPENBOT_WLTW_FORK !== "0";
 const WLTW_ANDROID_PACKAGE = "com.welivethisway.openbot";
-const WLTW_VERSION_CODE = 1;
+const WLTW_VERSION_CODE = 2;
 
 /** @param {{ config: import('expo/config').ExpoConfig }} context */
 module.exports = ({ config }) => {
