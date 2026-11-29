@@ -38,7 +38,7 @@ import {
   useComposerDictation,
   useComposerDictationWithSettings,
 } from "@/features/chat/components/use-composer-dictation";
-import { useComposerContextMeter } from "@/features/chat/components/use-context-usage";
+import { useComposerContextMeter, useTokenMeter } from "@/features/chat/components/use-context-usage";
 import { useLeaveChat } from "@/features/chat/components/use-leave-chat";
 import { useMessageDelete } from "@/features/chat/components/use-message-delete";
 import { useMessagePins } from "@/features/chat/components/use-message-pins";
@@ -342,6 +342,11 @@ function AgentTaskChat({
   const answersQuestion = Boolean(questionForm.question && !questionForm.question.isSecret && questionForm.replyInChat);
   const threadId = conversation.data?.threadId ?? null;
   const contextMeter = useComposerContextMeter({
+    serverId,
+    agentId,
+    task: { taskId, threadId: isDraft ? null : threadId },
+  });
+  const tokenMeter = useTokenMeter({
     serverId,
     agentId,
     task: { taskId, threadId: isDraft ? null : threadId },
@@ -849,6 +854,7 @@ function AgentTaskChat({
               dictation={composerDictation}
               voiceAccent={accent}
               contextMeter={contextMeter}
+              tokenMeter={tokenMeter}
             />
           )}
         </Animated.View>

@@ -49,6 +49,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { useCSSVariable } from "uniwind";
 import { BloubAvatar } from "@/features/agents/components/bloub-avatar";
 import type { ChatBubbleMessage } from "@/features/chat/model/chat-messages";
+import type { TokenMeterView } from "@/features/chat/model/token-meter";
 import type { MobileAgent } from "@/features/workspace/model/workspace-types";
 import { useColumnWidth } from "@/shared/components/adaptive-split";
 import {
@@ -83,6 +84,13 @@ import { ComposerAttachmentTile, localPreviewUri } from "./composer-attachment-t
 import type { ComposerContextMeter } from "./composer-context-ring";
 import { DictationMic, DictationStrip, LONG_PRESS_MS } from "./composer-dictation";
 import { addPastedFiles, ComposerPasteTarget, type PastedFiles } from "./composer-paste-target";
+import {
+  TOKEN_METER_STRIP_GAP,
+  TOKEN_METER_STRIP_HEIGHT,
+  TokenMeterCount,
+  TokenMeterPercent,
+  TokenMeterStrip,
+} from "./composer-token-meter";
 import type { ComposerVoice } from "./composer-voice";
 import type { ChatAttachments } from "./use-chat-attachments";
 import type { ComposerDictation } from "./use-composer-dictation";
@@ -104,6 +112,11 @@ const REST_CONTROL_SCALE = 0.8;
 
 const VOICE_BUTTON_SIZE = 64;
 const CARD_RADIUS = 24;
+// WLTW fork: the token meter splits into the gaps beside the resting composer only when each gap
+// is at least this wide; otherwise it stays a strip above the composer.
+const METER_MIN_GAP = 52;
+const METER_GAP_PAD = 6;
+const METER_CHIP_HEIGHT = 26;
 
 const AnimatedGlassView = Animated.createAnimatedComponent(GlassView);
 const SHAPE_EASING = cubicBezier(0.23, 1, 0.32, 1);
@@ -154,6 +167,8 @@ interface ChatComposerProps {
   voiceAvatar?: ReactNode;
   voicePalette?: VoicePalette;
   contextMeter?: ComposerContextMeter;
+  /** WLTW fork: always-visible token meter; undefined only where a chat has no single agent. */
+  tokenMeter?: TokenMeterView;
 }
 
 const NO_FILES: ChatAttachments["items"] = [];
@@ -225,6 +240,7 @@ export const ChatComposer = memo(function ChatComposer({
   voiceAvatar,
   voicePalette,
   contextMeter,
+  tokenMeter,
 }: ChatComposerProps) {
   const { t, format, sourceText } = useText();
   const still = useSharedValue(0);
@@ -473,6 +489,15 @@ export const ChatComposer = memo(function ChatComposer({
       borderRadius: CARD_RADIUS + (VOICE_BUTTON_SIZE / 2 - CARD_RADIUS) * voiced,
     };
   });
+  const meterGap = (cardWidth - restWidth) / 2;
+  const meterSplits = Boolean(tokenMeter) && resizes && meterGap >= METER_MIN_GAP;
+  const meterStripStyle = useAnimatedStyle(() => {
+    const shown = (meterSplits ? expansion.get() : 1) * (1 - morph.get());
+    return { height: (TOKEN_METER_STRIP_HEIGHT + TOKEN_METER_STRIP_GAP) * shown, opacity: shown };
+  });
+  const meterSplitStyle = useAnimatedStyle(() => ({
+    opacity: meterSplits ? Math.max(0, 1 - expansion.get() * 2) * (1 - morph.get()) : 0,
+  }));
   const controlStyle = useAnimatedStyle(() => {
     const progress = expansion.get();
     const x = interpolate(progress, [0, 1], [restControlShift, 0]);
@@ -887,6 +912,11 @@ export const ChatComposer = memo(function ChatComposer({
         >
           {placeholderText}
         </NativeText>
+        {tokenMeter ? (
+          <Animated.View pointerEvents="none" style={[{ width: cardWidth, overflow: "hidden" }, meterStripStyle]}>
+            <TokenMeterStrip meter={tokenMeter} />
+          </Animated.View>
+        ) : null}
         <GestureDetector gesture={pan}>
           <AnimatedGlassView
             glassEffectStyle={liquidGlassAvailable ? "regular" : "none"}
@@ -1221,6 +1251,38 @@ export const ChatComposer = memo(function ChatComposer({
             ) : null}
           </AnimatedGlassView>
         </GestureDetector>
+        {tokenMeter && meterSplits
+          ? (["left", "right"] as const).map((side) => (
+              <Animated.View
+                key={side}
+                pointerEvents="none"
+                style={[
+                  {
+                    position: "absolute",
+                    [side]: (side === "left" ? insets.left : insets.right) + BAR_INSET + METER_GAP_PAD,
+                    width: meterGap - METER_GAP_PAD * 2,
+                    bottom: composerBottomGap(bottomInset),
+                    height: restHeight,
+                    justifyContent: "center",
+                  },
+                  meterSplitStyle,
+                ]}
+              >
+                <View
+                  style={{
+                    height: METER_CHIP_HEIGHT,
+                    borderRadius: METER_CHIP_HEIGHT / 2,
+                    borderCurve: "continuous",
+                    paddingHorizontal: 8,
+                    justifyContent: "center",
+                    backgroundColor: fallbackBackground,
+                  }}
+                >
+                  {side === "left" ? <TokenMeterPercent meter={tokenMeter} /> : <TokenMeterCount meter={tokenMeter} />}
+                </View>
+              </Animated.View>
+            ))
+          : null}
         {attachments ? (
           <Animated.View
             pointerEvents={voiceOpen || dictating ? "none" : "box-none"}

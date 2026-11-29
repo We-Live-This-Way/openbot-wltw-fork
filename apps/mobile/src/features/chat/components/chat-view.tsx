@@ -45,6 +45,7 @@ import {
   type PendingChatMessage,
   presentChatMessages,
 } from "@/features/chat/model/chat-messages";
+import type { TokenMeterView } from "@/features/chat/model/token-meter";
 import { answerlessTurnSummaries, chatTurnSummaries, type TurnStepsSummary } from "@/features/chat/model/turn-thinking";
 import { useChatBackgroundColor } from "@/features/settings/model/chat-background";
 import { useChatRowShown, useThinkingDisplayPreference } from "@/features/settings/model/chat-details";
@@ -151,6 +152,7 @@ export interface ChatViewProps {
   activityAccessory?: ReactNode;
   threadMenu?: ChatThreadMenu;
   contextMeter?: ComposerContextMeter;
+  tokenMeter?: TokenMeterView;
   threadId?: string | null;
   channelThreadIds?: ReadonlySet<string> | null;
   approvals?: readonly PendingApproval[];
@@ -264,6 +266,7 @@ export function ChatView({
   activityAccessory,
   threadMenu,
   contextMeter,
+  tokenMeter,
   threadId = null,
   channelThreadIds = null,
   approvals,
@@ -1486,6 +1489,7 @@ export function ChatView({
                     voicePalette={palette}
                     voiceAvatar={voiceAvatar}
                     contextMeter={contextMeter}
+                    tokenMeter={tokenMeter}
                   />
                 )}
               </Animated.View>

@@ -47,7 +47,7 @@ import { ChatView } from "./chat-view";
 import { useAgentBackdrops } from "./use-agent-backdrops";
 import { useBranchThread } from "./use-branch-thread";
 import { useChatQueue } from "./use-chat-queue";
-import { useComposerContextMeter } from "./use-context-usage";
+import { useComposerContextMeter, useTokenMeter } from "./use-context-usage";
 import { useCoveredByScreen } from "./use-covered-by-screen";
 import { useMessageDelete } from "./use-message-delete";
 import { useMessagePins } from "./use-message-pins";
@@ -138,6 +138,7 @@ export function MobileChatView({
   const tasks = useOpenAgentTasks(agent.serverId, agent.id);
   const threadMenu = useChatThreadMenu(agent, MAIN_THREAD_ID);
   const contextMeter = useComposerContextMeter({ serverId: agent.serverId, agentId: agent.id });
+  const tokenMeter = useTokenMeter({ serverId: agent.serverId, agentId: agent.id });
   const pins = useMessagePins(agent.serverId, agent.id);
   const pinnedMessageIds = useMemo(
     () => new Set(pins.pins.filter((pin) => pin.taskId === null).map((pin) => pin.messageId)),
@@ -513,6 +514,7 @@ export function MobileChatView({
       activityAccessory={activityAccessory}
       threadMenu={threadMenu}
       contextMeter={contextMeter}
+      tokenMeter={tokenMeter}
       threadId={threadId}
       approvals={approvals}
       readBoundary={latest ? `${latest.id}:${latest.status}` : null}

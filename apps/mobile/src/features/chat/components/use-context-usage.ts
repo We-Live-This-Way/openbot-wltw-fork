@@ -7,6 +7,7 @@ import {
   contextUsageView,
   usedShare,
 } from "@/features/chat/model/context-usage";
+import { type TokenMeterView, tokenMeterView } from "@/features/chat/model/token-meter";
 import { selectLiveState } from "@/features/workspace/components/use-live-workspace";
 import { useMobileWorkspaceSelector } from "@/features/workspace/context/mobile-workspace-context";
 import { showsOnline } from "@/features/workspace/model/server-status";
@@ -61,4 +62,10 @@ export function useComposerContextMeter(chat: ContextChat): ComposerContextMeter
       onPress,
     };
   }, [usage, t, format, onPress]);
+}
+
+/** WLTW fork: the always-visible token meter. Missing figures read as dashes, never hidden. */
+export function useTokenMeter(chat: ContextChat): TokenMeterView {
+  const usage = useContextUsage(chat);
+  return useMemo(() => tokenMeterView(usage), [usage]);
 }
