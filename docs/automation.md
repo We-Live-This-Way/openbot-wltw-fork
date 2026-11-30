@@ -14,6 +14,8 @@ long-job; curl -sS -X POST "$(cat "$OPENBOT_AUTOMATION/url")/v1/agents/<agentId>
 
 `$OPENBOT_AUTOMATION` is not set by OpenBot. It stands for the folder below.
 
+To let a chat hub on another computer wake an agent with a mention, see [Agent wake](agent-wake.md).
+
 ## Command line
 
 `openbot-cli` uses this API, so you do not write the requests yourself. It needs Node 18 or later.
