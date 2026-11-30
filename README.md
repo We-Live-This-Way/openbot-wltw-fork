@@ -1,3 +1,13 @@
+> **We Live This Way fork of [OpenBot](https://github.com/nightly-labs/openbot)** by the OpenBot authors (PolyForm Noncommercial 1.0.0, like upstream — see [LICENSE](LICENSE)). Not affiliated with the OpenBot project.
+>
+> ## Download & install (We Live This Way fork)
+>
+> **[⬇️ All downloads: latest release](https://github.com/We-Live-This-Way/openbot-wltw-fork/releases/latest)**
+>
+> - **Android:** [`openbot-wltw-1.4.15-wltw2.apk`](https://github.com/We-Live-This-Way/openbot-wltw-fork/releases/download/wltw-2026.11.29/openbot-wltw-1.4.15-wltw2.apk) (arm64). Installs next to the official app as "OpenBot (WLTW)"; pair it with your desktop once. Adds a token meter to every agent chat (orange at 75%, red at 90%). Built from [`forge/token-meter`](https://github.com/We-Live-This-Way/openbot-wltw-fork/tree/forge/token-meter).
+> - **Linux desktop:** [`OpenBot-0.81.2-x86_64.AppImage`](https://github.com/We-Live-This-Way/openbot-wltw-fork/releases/download/wltw-2026.11.29/OpenBot-0.81.2-x86_64.AppImage). `chmod +x` it and run. Built from this `main` branch: OpenBot 0.81.2 plus agent wake for chat hubs ([docs/agent-wake.md](docs/agent-wake.md), off until you set `OPENBOT_AGENT_WAKE_LISTEN`). Its updater follows this fork's releases, not upstream's. Not code-signed.
+> - **macOS / Windows:** use the official [OpenBot releases](https://github.com/nightly-labs/openbot/releases); this fork doesn't ship builds for them yet.
+
 # OpenBot
 
 [![CI](https://github.com/nightly-labs/openbot/actions/workflows/ci.yml/badge.svg)](https://github.com/nightly-labs/openbot/actions/workflows/ci.yml)
