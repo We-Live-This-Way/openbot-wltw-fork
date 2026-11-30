@@ -27,6 +27,7 @@ import type {
   VoiceStreamTranscript,
 } from "@openbot/contracts/ipc";
 import {
+  agentAutomationAllowed,
   agentBrowserProfile,
   agentMemoryEnabled,
   type ChannelCommand,
@@ -165,6 +166,7 @@ import {
 } from "./agent-memory-limit-preference-store";
 import { AgentNotificationLevelStore, OWNER_NOTIFICATION_KEY } from "./agent-notification-level-store";
 import { AgentTemplateService } from "./agent-template-service";
+import { AgentWakeListener, agentWakeEnvironment } from "./agent-wake-listener";
 import { HostAnalytics } from "./analytics";
 import { readAnalyticsInstallId } from "./analytics-install-id";
 import { analyticsInventoryDayStore, collectAnalyticsInventory } from "./analytics-inventory";
@@ -653,6 +655,7 @@ const TEARDOWN_ORDER = {
   githubConnector: 107,
   linkAccount: 107.5,
   nearWallet: 107.6,
+  agentWake: 107.9,
   automation: 108,
   storageUsage: 109,
   service: 110,
@@ -2469,6 +2472,35 @@ export async function createApplicationServices({
     if (event.type === "agents-changed") Effect.runFork(automation.requestSync());
   });
   teardown.push(TEARDOWN_ORDER.automation, "the automation server", () => Effect.runPromise(automation.stop()));
+  // Agent wake (docs/agent-wake.md): off unless OPENBOT_AGENT_WAKE_LISTEN is set. A chat hub mentions an
+  // agent that has "Allow automation" on, and the agent answers in a normal turn of its chat.
+  const agentWakeSettings = agentWakeEnvironment(process.env);
+  if (agentWakeSettings.listen) {
+    const wakeableAgents = () =>
+      service.listAgents().filter((agent) => agentAutomationAllowed(agent, agentDefaults.get()));
+    const agentWake = new AgentWakeListener({
+      listen: agentWakeSettings.listen,
+      keysFile: join(store.automationRoot, "agent-wake-keys.json"),
+      wakeableAgents,
+      runsPerHour: () => agentDefaults.get().automationRunsPerHour,
+      wake: {
+        sendMessage: (input) => runCauseEffect(service.sendMessage(input)),
+        delivery: (deliveryId) => mailbox.getDelivery(deliveryId)?.delivery ?? null,
+        turnAnswer,
+        waitingOnPerson: (agentId) => {
+          const pending = service.getLocalAttention(agentId);
+          return pending.prompts.length + pending.approvals.length + pending.browserTakeovers.length > 0;
+        },
+        callbackHosts: agentWakeSettings.callbackHosts,
+      },
+    });
+    await agentWake.start().catch((error) => logger.warn("Agent wake could not start.", error));
+    service.on("event", (event) => {
+      if (event.type === "agents-changed")
+        void agentWake.syncKeys().catch((error) => logger.warn("Agent wake keys could not be saved.", error));
+    });
+    teardown.push(TEARDOWN_ORDER.agentWake, "the agent wake listener", () => agentWake.stop());
+  }
   const stopHandoff = (agentId: string, deliveryId: string) => {
     const found = mailbox.getDelivery(deliveryId)?.delivery;
     if (
