@@ -42,7 +42,7 @@ function count(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-/** 812 -> "812", 81_234 -> "81k", 1_000_000 -> "1000k" (the format Court asked for). */
+/** 812 -> "812", 81_234 -> "81k", 1_000_000 -> "1000k" (the requested format). */
 export function formatTokenCount(tokens: number | null): string {
   const value = count(tokens);
   if (value === null) return TOKEN_METER_DASH;
